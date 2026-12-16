@@ -1,0 +1,1740 @@
+{
+  "info": {
+    "name": "ТПККС ЛР3 — Render API, температура та вологість",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Окрема колекція для лабораторної №3. baseUrl задається середовищем Local Lab3 або Render Lab3. Після рестарту API спочатку виконайте наповнення даними. На цьому проєкті root повертає {status:ok}, а списки — JSON-масиви."
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://127.0.0.1:3003"
+    },
+    {
+      "key": "temperatureId",
+      "value": ""
+    },
+    {
+      "key": "humidityId",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "Перевірити стан сервера",
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "{{baseUrl}}/",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": []
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"API працює\", () => pm.expect(pm.response.json().status).to.eql(\"ok\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Давач температури",
+      "item": [
+        {
+          "name": "Створити запис",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/sensors",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "sensors"
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sensorName\": \"Temp\",\n  \"value\": 27,\n  \"unit\": \"C\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                  "pm.test(\"Поля і UUID нового запису\", () => {",
+                  "  const data = pm.response.json();",
+                  "  pm.expect(data.id).to.match(/^[\\da-f]{8}(?:-[\\da-f]{4}){3}-[\\da-f]{12}$/i);",
+                  "  pm.expect(data.sensorName).to.eql(\"Temp\");",
+                  "  pm.expect(data.value).to.eql(27);",
+                  "  pm.expect(data.unit).to.eql(\"C\");",
+                  "  pm.expect(Number.isFinite(Date.parse(data.timestamp))).to.eql(true);",
+                  "  pm.collectionVariables.set(\"temperatureId\", data.id);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Перевірити список",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/sensors",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "sensors"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Список містить запис\", () => pm.expect(pm.response.json().some(row => row.id === pm.collectionVariables.get(\"temperatureId\"))).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Отримати запис за UUID",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/sensors/{{temperatureId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "sensors",
+                "{{temperatureId}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Збігається UUID\", () => pm.expect(pm.response.json().id).to.eql(pm.collectionVariables.get(\"temperatureId\")));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Оновити показник",
+          "request": {
+            "method": "PATCH",
+            "url": {
+              "raw": "{{baseUrl}}/sensors/{{temperatureId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "sensors",
+                "{{temperatureId}}"
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"value\": 30\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Змінюється лише показник\", () => {",
+                  "  const data = pm.response.json();",
+                  "  pm.expect(data.value).to.eql(30);",
+                  "  pm.expect(data.id).to.eql(pm.collectionVariables.get(\"temperatureId\"));",
+                  "  pm.expect(data.sensorName).to.eql(\"Temp\");",
+                  "  pm.expect(data.unit).to.eql(\"C\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Перевірити оновлений запис",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/sensors/{{temperatureId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "sensors",
+                "{{temperatureId}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Показник збережено\", () => pm.expect(pm.response.json().value).to.eql(30));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Видалити запис",
+          "request": {
+            "method": "DELETE",
+            "url": {
+              "raw": "{{baseUrl}}/sensors/{{temperatureId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "sensors",
+                "{{temperatureId}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 204\", () => pm.response.to.have.status(204));",
+                  "pm.test(\"Тіло відповіді порожнє\", () => pm.expect(pm.response.text()).to.eql(\"\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Перевірити видалений UUID",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/sensors/{{temperatureId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "sensors",
+                "{{temperatureId}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\", () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Перевірити список після видалення",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/sensors",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "sensors"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Видаленого запису немає\", () => pm.expect(pm.response.json().some(row => row.id === pm.collectionVariables.get(\"temperatureId\"))).to.eql(false));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Давач вологості",
+      "item": [
+        {
+          "name": "Створити запис",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/humidity-sensors",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "humidity-sensors"
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sensorName\": \"Humidity\",\n  \"value\": 58.5,\n  \"unit\": \"%\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                  "pm.test(\"Поля і UUID нового запису\", () => {",
+                  "  const data = pm.response.json();",
+                  "  pm.expect(data.id).to.match(/^[\\da-f]{8}(?:-[\\da-f]{4}){3}-[\\da-f]{12}$/i);",
+                  "  pm.expect(data.sensorName).to.eql(\"Humidity\");",
+                  "  pm.expect(data.value).to.eql(58.5);",
+                  "  pm.expect(data.unit).to.eql(\"%\");",
+                  "  pm.expect(Number.isFinite(Date.parse(data.timestamp))).to.eql(true);",
+                  "  pm.collectionVariables.set(\"humidityId\", data.id);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Перевірити список",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/humidity-sensors",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "humidity-sensors"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Список містить запис\", () => pm.expect(pm.response.json().some(row => row.id === pm.collectionVariables.get(\"humidityId\"))).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Отримати запис за UUID",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/humidity-sensors/{{humidityId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "humidity-sensors",
+                "{{humidityId}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Збігається UUID\", () => pm.expect(pm.response.json().id).to.eql(pm.collectionVariables.get(\"humidityId\")));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Відхилити вологість 101",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/humidity-sensors",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "humidity-sensors"
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sensorName\": \"Humidity\",\n  \"value\": 101,\n  \"unit\": \"%\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Відхилити неправильну одиницю",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/humidity-sensors",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "humidity-sensors"
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sensorName\": \"Humidity\",\n  \"value\": 58.5,\n  \"unit\": \"C\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Відхилити стороннє поле",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/humidity-sensors",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "humidity-sensors"
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sensorName\": \"Humidity\",\n  \"value\": 58.5,\n  \"unit\": \"%\",\n  \"location\": \"Lab\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Відхилити null у PATCH",
+          "request": {
+            "method": "PATCH",
+            "url": {
+              "raw": "{{baseUrl}}/humidity-sensors/{{humidityId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "humidity-sensors",
+                "{{humidityId}}"
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"value\": null\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Оновити показник",
+          "request": {
+            "method": "PATCH",
+            "url": {
+              "raw": "{{baseUrl}}/humidity-sensors/{{humidityId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "humidity-sensors",
+                "{{humidityId}}"
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"value\": 62\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Змінюється лише показник\", () => {",
+                  "  const data = pm.response.json();",
+                  "  pm.expect(data.value).to.eql(62);",
+                  "  pm.expect(data.id).to.eql(pm.collectionVariables.get(\"humidityId\"));",
+                  "  pm.expect(data.sensorName).to.eql(\"Humidity\");",
+                  "  pm.expect(data.unit).to.eql(\"%\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Перевірити оновлений запис",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/humidity-sensors/{{humidityId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "humidity-sensors",
+                "{{humidityId}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Показник збережено\", () => pm.expect(pm.response.json().value).to.eql(62));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Видалити запис",
+          "request": {
+            "method": "DELETE",
+            "url": {
+              "raw": "{{baseUrl}}/humidity-sensors/{{humidityId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "humidity-sensors",
+                "{{humidityId}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 204\", () => pm.response.to.have.status(204));",
+                  "pm.test(\"Тіло відповіді порожнє\", () => pm.expect(pm.response.text()).to.eql(\"\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Перевірити видалений UUID",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/humidity-sensors/{{humidityId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "humidity-sensors",
+                "{{humidityId}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\", () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Перевірити список після видалення",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/humidity-sensors",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "humidity-sensors"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Видаленого запису немає\", () => pm.expect(pm.response.json().some(row => row.id === pm.collectionVariables.get(\"humidityId\"))).to.eql(false));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Наповнення для графіків — запускати ПІСЛЯ CRUD перевірок",
+      "item": [
+        {
+          "name": "temperature — вимір 1: 21.4",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sensorName\": \"Temp\",\n  \"value\": 21.4,\n  \"unit\": \"C\",\n  \"timestamp\": \"2026-12-16T18:00:00.000Z\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/sensors",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "sensors"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Створено вимір\", () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "temperature — вимір 2: 21.8",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sensorName\": \"Temp\",\n  \"value\": 21.8,\n  \"unit\": \"C\",\n  \"timestamp\": \"2026-12-16T18:01:00.000Z\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/sensors",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "sensors"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Створено вимір\", () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "temperature — вимір 3: 22.1",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sensorName\": \"Temp\",\n  \"value\": 22.1,\n  \"unit\": \"C\",\n  \"timestamp\": \"2026-12-16T18:02:00.000Z\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/sensors",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "sensors"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Створено вимір\", () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "temperature — вимір 4: 22.4",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sensorName\": \"Temp\",\n  \"value\": 22.4,\n  \"unit\": \"C\",\n  \"timestamp\": \"2026-12-16T18:03:00.000Z\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/sensors",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "sensors"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Створено вимір\", () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "temperature — вимір 5: 22",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sensorName\": \"Temp\",\n  \"value\": 22,\n  \"unit\": \"C\",\n  \"timestamp\": \"2026-12-16T18:04:00.000Z\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/sensors",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "sensors"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Створено вимір\", () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "temperature — вимір 6: 21.7",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sensorName\": \"Temp\",\n  \"value\": 21.7,\n  \"unit\": \"C\",\n  \"timestamp\": \"2026-12-16T18:05:00.000Z\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/sensors",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "sensors"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Створено вимір\", () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "temperature — вимір 7: 22.6",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sensorName\": \"Temp\",\n  \"value\": 22.6,\n  \"unit\": \"C\",\n  \"timestamp\": \"2026-12-16T18:06:00.000Z\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/sensors",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "sensors"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Створено вимір\", () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "temperature — вимір 8: 23.1",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sensorName\": \"Temp\",\n  \"value\": 23.1,\n  \"unit\": \"C\",\n  \"timestamp\": \"2026-12-16T18:07:00.000Z\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/sensors",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "sensors"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Створено вимір\", () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "temperature — вимір 9: 22.9",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sensorName\": \"Temp\",\n  \"value\": 22.9,\n  \"unit\": \"C\",\n  \"timestamp\": \"2026-12-16T18:08:00.000Z\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/sensors",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "sensors"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Створено вимір\", () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "temperature — вимір 10: 23.4",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sensorName\": \"Temp\",\n  \"value\": 23.4,\n  \"unit\": \"C\",\n  \"timestamp\": \"2026-12-16T18:09:00.000Z\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/sensors",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "sensors"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Створено вимір\", () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "temperature — вимір 11: 23.8",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sensorName\": \"Temp\",\n  \"value\": 23.8,\n  \"unit\": \"C\",\n  \"timestamp\": \"2026-12-16T18:10:00.000Z\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/sensors",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "sensors"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Створено вимір\", () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "temperature — вимір 12: 23.2",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sensorName\": \"Temp\",\n  \"value\": 23.2,\n  \"unit\": \"C\",\n  \"timestamp\": \"2026-12-16T18:11:00.000Z\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/sensors",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "sensors"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Створено вимір\", () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "humidity — вимір 1: 51",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sensorName\": \"Humidity\",\n  \"value\": 51,\n  \"unit\": \"%\",\n  \"timestamp\": \"2026-12-16T18:00:00.000Z\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/humidity-sensors",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "humidity-sensors"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Створено вимір\", () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "humidity — вимір 2: 52",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sensorName\": \"Humidity\",\n  \"value\": 52,\n  \"unit\": \"%\",\n  \"timestamp\": \"2026-12-16T18:01:00.000Z\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/humidity-sensors",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "humidity-sensors"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Створено вимір\", () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "humidity — вимір 3: 53.5",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sensorName\": \"Humidity\",\n  \"value\": 53.5,\n  \"unit\": \"%\",\n  \"timestamp\": \"2026-12-16T18:02:00.000Z\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/humidity-sensors",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "humidity-sensors"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Створено вимір\", () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "humidity — вимір 4: 54",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sensorName\": \"Humidity\",\n  \"value\": 54,\n  \"unit\": \"%\",\n  \"timestamp\": \"2026-12-16T18:03:00.000Z\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/humidity-sensors",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "humidity-sensors"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Створено вимір\", () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "humidity — вимір 5: 55",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sensorName\": \"Humidity\",\n  \"value\": 55,\n  \"unit\": \"%\",\n  \"timestamp\": \"2026-12-16T18:04:00.000Z\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/humidity-sensors",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "humidity-sensors"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Створено вимір\", () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "humidity — вимір 6: 54.5",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sensorName\": \"Humidity\",\n  \"value\": 54.5,\n  \"unit\": \"%\",\n  \"timestamp\": \"2026-12-16T18:05:00.000Z\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/humidity-sensors",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "humidity-sensors"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Створено вимір\", () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "humidity — вимір 7: 56",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sensorName\": \"Humidity\",\n  \"value\": 56,\n  \"unit\": \"%\",\n  \"timestamp\": \"2026-12-16T18:06:00.000Z\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/humidity-sensors",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "humidity-sensors"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Створено вимір\", () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "humidity — вимір 8: 57.2",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sensorName\": \"Humidity\",\n  \"value\": 57.2,\n  \"unit\": \"%\",\n  \"timestamp\": \"2026-12-16T18:07:00.000Z\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/humidity-sensors",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "humidity-sensors"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Створено вимір\", () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "humidity — вимір 9: 58",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sensorName\": \"Humidity\",\n  \"value\": 58,\n  \"unit\": \"%\",\n  \"timestamp\": \"2026-12-16T18:08:00.000Z\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/humidity-sensors",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "humidity-sensors"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Створено вимір\", () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "humidity — вимір 10: 59",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sensorName\": \"Humidity\",\n  \"value\": 59,\n  \"unit\": \"%\",\n  \"timestamp\": \"2026-12-16T18:09:00.000Z\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/humidity-sensors",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "humidity-sensors"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Створено вимір\", () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "humidity — вимір 11: 58.5",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sensorName\": \"Humidity\",\n  \"value\": 58.5,\n  \"unit\": \"%\",\n  \"timestamp\": \"2026-12-16T18:10:00.000Z\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/humidity-sensors",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "humidity-sensors"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Створено вимір\", () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "humidity — вимір 12: 60.2",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sensorName\": \"Humidity\",\n  \"value\": 60.2,\n  \"unit\": \"%\",\n  \"timestamp\": \"2026-12-16T18:11:00.000Z\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/humidity-sensors",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "humidity-sensors"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Створено вимір\", () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

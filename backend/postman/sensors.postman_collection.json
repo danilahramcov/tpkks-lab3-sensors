@@ -1,0 +1,751 @@
+{
+  "info": {
+    "name": "ТПККС ЛР 1 CRUD давачів",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Запустіть API та виконайте колекцію від початку. UUID зберігаються автоматично."
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://127.0.0.1:3000"
+    },
+    {
+      "key": "temperatureId",
+      "value": ""
+    },
+    {
+      "key": "humidityId",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "Перевірити стан сервера",
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "{{baseUrl}}/",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": []
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"API працює\", () => pm.expect(pm.response.json().status).to.eql(\"ok\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Давач температури",
+      "item": [
+        {
+          "name": "Створити запис",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/sensors",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "sensors"
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sensorName\": \"Temp\",\n  \"value\": 27,\n  \"unit\": \"C\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                  "pm.test(\"Поля і UUID нового запису\", () => {",
+                  "  const data = pm.response.json();",
+                  "  pm.expect(data.id).to.match(/^[\\da-f]{8}(?:-[\\da-f]{4}){3}-[\\da-f]{12}$/i);",
+                  "  pm.expect(data.sensorName).to.eql(\"Temp\");",
+                  "  pm.expect(data.value).to.eql(27);",
+                  "  pm.expect(data.unit).to.eql(\"C\");",
+                  "  pm.expect(Number.isFinite(Date.parse(data.timestamp))).to.eql(true);",
+                  "  pm.collectionVariables.set(\"temperatureId\", data.id);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Перевірити список",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/sensors",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "sensors"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Список містить запис\", () => pm.expect(pm.response.json().some(row => row.id === pm.collectionVariables.get(\"temperatureId\"))).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Отримати запис за UUID",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/sensors/{{temperatureId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "sensors",
+                "{{temperatureId}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Збігається UUID\", () => pm.expect(pm.response.json().id).to.eql(pm.collectionVariables.get(\"temperatureId\")));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Оновити показник",
+          "request": {
+            "method": "PATCH",
+            "url": {
+              "raw": "{{baseUrl}}/sensors/{{temperatureId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "sensors",
+                "{{temperatureId}}"
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"value\": 30\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Змінюється лише показник\", () => {",
+                  "  const data = pm.response.json();",
+                  "  pm.expect(data.value).to.eql(30);",
+                  "  pm.expect(data.id).to.eql(pm.collectionVariables.get(\"temperatureId\"));",
+                  "  pm.expect(data.sensorName).to.eql(\"Temp\");",
+                  "  pm.expect(data.unit).to.eql(\"C\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Перевірити оновлений запис",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/sensors/{{temperatureId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "sensors",
+                "{{temperatureId}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Показник збережено\", () => pm.expect(pm.response.json().value).to.eql(30));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Видалити запис",
+          "request": {
+            "method": "DELETE",
+            "url": {
+              "raw": "{{baseUrl}}/sensors/{{temperatureId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "sensors",
+                "{{temperatureId}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 204\", () => pm.response.to.have.status(204));",
+                  "pm.test(\"Тіло відповіді порожнє\", () => pm.expect(pm.response.text()).to.eql(\"\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Перевірити видалений UUID",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/sensors/{{temperatureId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "sensors",
+                "{{temperatureId}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\", () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Перевірити список після видалення",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/sensors",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "sensors"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Видаленого запису немає\", () => pm.expect(pm.response.json().some(row => row.id === pm.collectionVariables.get(\"temperatureId\"))).to.eql(false));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Давач вологості",
+      "item": [
+        {
+          "name": "Створити запис",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/humidity-sensors",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "humidity-sensors"
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sensorName\": \"Humidity\",\n  \"value\": 58.5,\n  \"unit\": \"%\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                  "pm.test(\"Поля і UUID нового запису\", () => {",
+                  "  const data = pm.response.json();",
+                  "  pm.expect(data.id).to.match(/^[\\da-f]{8}(?:-[\\da-f]{4}){3}-[\\da-f]{12}$/i);",
+                  "  pm.expect(data.sensorName).to.eql(\"Humidity\");",
+                  "  pm.expect(data.value).to.eql(58.5);",
+                  "  pm.expect(data.unit).to.eql(\"%\");",
+                  "  pm.expect(Number.isFinite(Date.parse(data.timestamp))).to.eql(true);",
+                  "  pm.collectionVariables.set(\"humidityId\", data.id);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Перевірити список",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/humidity-sensors",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "humidity-sensors"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Список містить запис\", () => pm.expect(pm.response.json().some(row => row.id === pm.collectionVariables.get(\"humidityId\"))).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Отримати запис за UUID",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/humidity-sensors/{{humidityId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "humidity-sensors",
+                "{{humidityId}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Збігається UUID\", () => pm.expect(pm.response.json().id).to.eql(pm.collectionVariables.get(\"humidityId\")));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Відхилити вологість 101",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/humidity-sensors",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "humidity-sensors"
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sensorName\": \"Humidity\",\n  \"value\": 101,\n  \"unit\": \"%\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Відхилити неправильну одиницю",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/humidity-sensors",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "humidity-sensors"
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sensorName\": \"Humidity\",\n  \"value\": 58.5,\n  \"unit\": \"C\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Відхилити стороннє поле",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/humidity-sensors",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "humidity-sensors"
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sensorName\": \"Humidity\",\n  \"value\": 58.5,\n  \"unit\": \"%\",\n  \"location\": \"Lab\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Відхилити null у PATCH",
+          "request": {
+            "method": "PATCH",
+            "url": {
+              "raw": "{{baseUrl}}/humidity-sensors/{{humidityId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "humidity-sensors",
+                "{{humidityId}}"
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"value\": null\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Оновити показник",
+          "request": {
+            "method": "PATCH",
+            "url": {
+              "raw": "{{baseUrl}}/humidity-sensors/{{humidityId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "humidity-sensors",
+                "{{humidityId}}"
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"value\": 62\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Змінюється лише показник\", () => {",
+                  "  const data = pm.response.json();",
+                  "  pm.expect(data.value).to.eql(62);",
+                  "  pm.expect(data.id).to.eql(pm.collectionVariables.get(\"humidityId\"));",
+                  "  pm.expect(data.sensorName).to.eql(\"Humidity\");",
+                  "  pm.expect(data.unit).to.eql(\"%\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Перевірити оновлений запис",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/humidity-sensors/{{humidityId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "humidity-sensors",
+                "{{humidityId}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Показник збережено\", () => pm.expect(pm.response.json().value).to.eql(62));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Видалити запис",
+          "request": {
+            "method": "DELETE",
+            "url": {
+              "raw": "{{baseUrl}}/humidity-sensors/{{humidityId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "humidity-sensors",
+                "{{humidityId}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 204\", () => pm.response.to.have.status(204));",
+                  "pm.test(\"Тіло відповіді порожнє\", () => pm.expect(pm.response.text()).to.eql(\"\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Перевірити видалений UUID",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/humidity-sensors/{{humidityId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "humidity-sensors",
+                "{{humidityId}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\", () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Перевірити список після видалення",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/humidity-sensors",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "humidity-sensors"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Видаленого запису немає\", () => pm.expect(pm.response.json().some(row => row.id === pm.collectionVariables.get(\"humidityId\"))).to.eql(false));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,12 @@
+**/node_modules/
+**/dist/
+**/.next/
+**/*.tsbuildinfo
+**/.env
+**/.env.*
+!**/.env.example
+results/
+*.docx
+*.pdf
+*.zip
+.DS_Store
