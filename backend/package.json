@@ -1,9 +1,9 @@
 {
-  "name": "tpkks-lab3-backend",
+  "name": "tpkks-lab5-postgres",
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "Лабораторна робота 1. CRUD REST API для давачів температури та вологості.",
+  "description": "\u041b\u0430\u0431\u043e\u0440\u0430\u0442\u043e\u0440\u043d\u0430 \u0440\u043e\u0431\u043e\u0442\u0430 1. CRUD REST API \u0434\u043b\u044f \u0434\u0430\u0432\u0430\u0447\u0456\u0432 \u0442\u0435\u043c\u043f\u0435\u0440\u0430\u0442\u0443\u0440\u0438 \u0442\u0430 \u0432\u043e\u043b\u043e\u0433\u043e\u0441\u0442\u0456.",
   "engines": {
     "node": ">=22.0.0"
   },
@@ -13,13 +13,17 @@
   },
   "dependencies": {
     "@nestjs/common": "12.0.1",
+    "@nestjs/config": "^12.1.1",
     "@nestjs/core": "12.0.1",
     "@nestjs/mapped-types": "12.0.0",
     "@nestjs/platform-express": "12.0.1",
+    "@nestjs/typeorm": "^12.0.3",
     "class-transformer": "0.5.1",
     "class-validator": "0.15.1",
+    "pg": "^8.23.1",
     "reflect-metadata": "0.2.2",
-    "rxjs": "7.8.2"
+    "rxjs": "7.8.2",
+    "typeorm": "^1.1.4"
   },
   "devDependencies": {
     "@types/node": "24.13.3",
