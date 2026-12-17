@@ -1,4 +1,5 @@
 'use client';
+import SensorAlerts from './SensorAlerts';
 import { useCallback, useEffect, useState } from 'react';
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { fetchReadings, SENSOR_CONFIG, statistics, UPDATE_INTERVAL_MS, type Reading, type SensorKind } from '@/lib/readings';
@@ -32,6 +33,7 @@ export default function SensorDashboard({kind}: {kind:SensorKind}) {
   },[load,running]);
   const stats=statistics(readings);
   return <div>
+    <SensorAlerts kind={kind}/>
     <div className="mb-7 flex flex-wrap items-start justify-between gap-4">
       <div><p className="mb-2 text-xs font-semibold uppercase tracking-widest text-teal-700">Моніторинг через API</p><h1 className="text-3xl font-bold tracking-tight sm:text-4xl">{config.title}</h1><p className="mt-3 text-sm leading-6 text-slate-600">{config.description}</p></div>
       <span className="rounded-full border border-teal-200 bg-teal-50 px-3 py-2 text-xs font-semibold text-teal-800">Дані сервера</span>

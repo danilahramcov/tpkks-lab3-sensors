@@ -1,3 +1,4 @@
+import { AlertsModule } from './alerts/alerts.module.js';
 import { ConfigModule } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { databaseOptions } from './database/options.js';
@@ -14,7 +15,7 @@ class AppController {
 }
 
 @Module({
-  imports: [ConfigModule.forRoot({isGlobal:true}),TypeOrmModule.forRootAsync({useFactory:databaseOptions}),TemperatureSensorsModule, HumiditySensorsModule],
+  imports: [AlertsModule,ConfigModule.forRoot({isGlobal:true}),TypeOrmModule.forRootAsync({useFactory:databaseOptions}),TemperatureSensorsModule, HumiditySensorsModule],
   controllers: [AppController],
 })
 export class AppModule {}

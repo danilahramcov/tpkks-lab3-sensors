@@ -1,3 +1,5 @@
+import { AlertsService } from '../alerts/alerts.service.js';
+import { Sse } from '@nestjs/common';
 import {
   Body,
   Controller,
@@ -18,7 +20,7 @@ import { HumiditySensorsService } from './humidity-sensors.service.js';
 
 @Controller('humidity-sensors')
 export class HumiditySensorsController {
-  constructor(private readonly sensors: HumiditySensorsService) {}
+  constructor(private readonly sensors: HumiditySensorsService,private readonly alertsService:AlertsService) {}
 
   @Post()
   create(@Body() dto: CreateHumiditySensorDto) {
@@ -29,6 +31,9 @@ export class HumiditySensorsController {
   findAll() {
     return this.sensors.findAll();
   }
+
+  @Sse('alerts')
+  alerts() {return this.alertsService.getAlertStream('humidity');}
 
   @Get(':id')
   findOne(@Param('id', new ParseUUIDPipe({ version: '4' })) id: string) {
